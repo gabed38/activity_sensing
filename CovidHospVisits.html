@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<style>
+h1 {text-align: center;}
+h2 {text-align: center;}
+h3 {text-align: center;}
+p {margin-left: 15%; float:center; width: 70%; text-align: justify;}
+b {text-align: center;}
+
+
+.center {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 30%;
+}
+
+.figure {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 80%;
+}
+
+#GPSdata {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 40%;
+}
+
+#approach {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 75%;
+}
+
+#means {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 75%;
+}
+
+#sampling {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 60%;
+}
+
+#results {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+  width: 100%;
+}
+
+
+</style>
+</head>
+
+<body>
+
+<h1>Predicting Medical Visits from GPS Mobility in the Time of COVID-19</h1>
+<h3>Team Members: Sofia Hurtado, Gabriel Darnell</h3>
+
+<br>
+
+<h2><ins>Introduction</ins></h2>
+<p>The COVID-19 pandemic comes amidst a boom in human sensing -- namely, mobility tracking. With GPS technology integrated in cellular phones,
+   we now have the ability to investigate correlations in mobility with social connectivity [1], social link prediction [2], and epidemics spreading [3].
+    As policy makers enact ‘social distancing’ measures, mobility remains at the forefront of COVID-19 mitigation. However, is it possible to also use
+    mobility as a sensor for sickness, even during fluctuating lockdowns? In 2017, researchers Barlacchi, Perentis, Mehrotra, et al. trained
+     a Random Forest classifier to predict when 29 participants would experience influenza symptoms within the next 48 hours, with an F-1 score of 0.77 [4].
+      Using a GPS dataset containing over 232,000 devices between March 1st - July 12th 2020, we propose to scale up their method by applying a
+      machine learning algorithm to predict when someone will visit a hospital or testing center during COVID-19.</p>
+<br>
+<p>The widespread adoption of smartphones in the past decade has allowed mobility tracking research to explode.
+  There are a variety of different ways mobile sensor data can be used to infer the actions of individuals including
+   identifying habits and potential illness. By using mobility tracking to infer when an individual is becoming symptomatic,
+    we can predict when someone will visit a hospital or testing center. This offers an alternate way to gauge a population’s
+     health during a pandemic despite the fluctuating COVID-19 testing shortages. Furthermore, if we identify sick individuals
+      via mobility, we can then raise the alert level of a region and conduct more targeted testing.</p>
+<br>
+<p>The novelty of our approach lies in the context of the data itself. In the absence of a city-wide lockdown, abnormalities
+  in mobility might account for the onset of an illness -- however, now that the majority of people are ordered to work from
+  home we might find more subtle correlations in mobility and disease transmission. Therefore we explore ways to account for
+  noisy GPS data from devices that may be adhering or maintaining their mobility in the COVID-19 lockdown.</p>
+<br>
+<img src="GPSdata.png" alt="Data Collection" id="GPSdata">
+
+<br>
+<br>
+
+<h2><ins>Prior Work</ins></h2>
+<p>Researchers worked to define the laws of human mobility based on cellular call logs and GPS
+  data [5]. Epidemiologists then worked to combine state-based SEIR (Susceptible, Exposed, Infected,
+   Recovered) modeling with human mobility to chart the possible avenues of an outbreak on a spatial
+    region [6],[7]. Furthermore, as mentioned previously,  researchers Barlacchi et al., abstracted
+    a binary classification model out of time series GPS data and survey data of 29 participants to
+    predict the onset of flu-like symptoms [4]. Instead of modeling an epidemiological outbreak based
+     on the laws of human mobility, we plan to use observed human mobility from real GPS data to monitor
+      for sickness and perhaps even detect outbreaks.  Our work aims to build a scalable approach that
+      does not rely on self reporting surveys but rather, uses the fact that someone was at a testing
+      center or hospital to serve as a ground truth.
+</p>
+
+<br>
+
+<h2><ins>Description</ins></h2>
+<p>Our X-Mode mobility dataset consists of detailed GPS coordinates for over 232,000 anonymized
+  devices in Austin TX between March 1st, 2020 and July 12th, 2020 provided through TACC [8].
+  Our approach can be split into data preprocessing and training/evaluation of classifiers. To
+  transform the raw GPS data into usable training and testing data we needed a method to label
+  sick, almost sick, and healthy users. We identified the coordinates of medical locations in the
+   Austin area and then identified whether or not cell phone users visited one of these locations.
+    We consider a user to have a medical location visit when that user traveled under 3 m/s within
+     249 feet (geohash) of a medical location. We then labeled users that visited a medical location
+      as ‘almost sick’ for the seven days before they visited the medical location and ‘sick’ for
+      the seven days after their visit. At all other times users were labeled ‘healthy’.</p>
+      <br>
+<img src="ApproachOverview.png" alt="Approach" id="approach">
+
+<br>
+<br>
+
+<h2><ins>Data Collection</ins></h2>
+<p>The dataset provided to us by X-Mode contains device GPS locations during Austin’s major lock down
+  period. Because we want to sense when someone becomes sick based on their mobility pattern, we chose
+   to filter out those who would have maintained their mobility pattern during the COVID-19 lockdown in
+    mid March, ie, the essential workers. To do this, we calculated the number of km traveled per day
+    throughout the March 1st through July 12th time period for all devices in the dataset. Then we
+    performed Euclidean K-means clustering with 100 clusters and searched for the cluster centroids
+    with a square wave pattern. We interpret this pattern to indicate a roughly five day work week
+    where someone upholds their commute pattern even through the lockdown period. Using this method
+    we identified 6,379 devices that belong to clusters whose centroids exhibit the square wave
+    ‘commuter’ shape. Of those, we found that 66 of those devices travel to and from one of our
+    medical locations. We consider these 66 devices to be medical health workers and therefore we
+    remove them from our pool of possible essential workers. </p>
+    <br>
+<img src="EuclideanKmeans.png" alt="Data Collection" id="means">
+<b class="figure">Figure 1: Euclidean K-means clusters. The X-axis is in days and the y-axis is the km distance traveled per day.
+  We interpret a square wave to represent a work week commute pattern. </b>
+
+<br>
+<br>
+
+<h2><ins>Feature Extraction</ins></h2>
+<p>We extracted features from the raw data using Sci-kit mobility [9]. We decided to extract the radius
+   of gyration, random entropy, number of locations, and maximum distance. We then normalized all of the
+    calculated features per device to compare mobility feature percentages rather than comparing the raw
+    features themselves between devices. Our hypothesis was that users would maintain baseline mobility
+    during their ‘healthy’ days and then experience a change in behavior during their ‘almost sick’ days
+    and a decline in mobility in their ‘sick’ days. </p>
+
+<br>
+
+<h2><ins>Sampling Method</ins></h2>
+<p>For each day between March 1st, 2020, and July 12th 2020, we calculated the features per device.
+   To recreate Barlacchi’s [4] method, we took a rolling sample of each devices consecutive history
+    t<sub>history</sub> &#8712;  [0,2] and horizon times t<sub>horizon</sub> &#8712;  [0,2]. For example, by setting t<sub>history</sub> = 2 and t<sub>horizon</sub> = 2
+     we take five consecutive days (ie. day 0, 1, 2, 3, 4) and set the origin to day 2. We then average
+     the features for day 0 to day 2 and set the sample label to the horizon day (ie. day 4). See Figure 2.
+</p>
+<br>
+<img src="ThorThist.png" alt="Sampling Method" id="sampling">
+<b class="figure">Figure 2: Depiction of history and horizon sampling scheme [4] </b>
+
+<br>
+<br>
+
+<h2><ins>Training</ins></h2>
+<p>Once the features were extracted and sampled we then trained different multiclass classifiers.
+  We chose to run the Scikit-learn implementation of the Random Forest, Gradient Boosting Classifier,
+   and One vs One Classifier. We chose the Random Forest and Gradient Boosting Classifier to compare
+   against Barlacchi et al’s approach, and then added on OVO to get a better understanding of the classifier.
+ </p>
+
+<br>
+
+<h2><ins>Evaluation</ins></h2>
+<p>After training our different classifiers we moved on to evaluating them. We used 10-fold cross
+  validation across all samples rather than per device. We chose this type of cross validation rather
+   than leave-one-out method because we planned on making this scalable to many devices. Therefore, we
+    would not want to train on 99 devices and only test on 1 device. Furthermore, we then trained and
+    evaluated on sliding windows of history and horizon times to get our results. </p>
+
+<br>
+
+<h2><ins>Results</ins></h2>
+<p>We created a table that lays out the classification accuracy, precision, and recall for the
+  three class [‘healthy, almost sick, sick’] labeled data. The accuracy for random guesses would
+  hover around 33%. However with the addition of filtering for those who maintained their commute
+  pattern during lock down, we managed to increase the accuracy, in some cases, by 19%. Though a 52%
+   accuracy of telling when someone is about to be ‘almost sick’ or ‘sick’ is not enough to diagnose
+   the onset of an illness, it could be enough to prompt testing or tighten personalized social distancing
+    restrictions. If improved by a multimodal approach or better methods,  this could potentially serve
+    as a preemptive monitoring framework to detect an infectious disease outbreak.  </p>
+<img src="Results.png" alt="Results" id="results">
+
+<br>
+<br>
+
+<h2><ins>Contributions</ins></h2>
+<p>Our contributions include the size of our dataset and using approximations of ground truths
+   in an attempt to shift the paradigm from reactive COVID-19 testing to preemptive identification
+    of behavioral changes  to more efficiently handle COVID-19 testing. Barlacchi et al. used a
+    dataset of 29 participants and attempted to predict when participants would begin to experience
+     influenza like symptoms based on GPS data. We had a similar approach, but instead of influenza
+     we focused on COVID-19. Our dataset was also significantly larger. Instead of only 29 participants
+      we used a dataset comprising over 232,000 devices. Secondly, most of the current solutions to battle
+       the shortages of COVID-19 testing focus on reactive testing such as providing different types of
+       testing or non testing solutions such as contact tracing. Our solution, predicting when users will
+        start experiencing symptoms and visit a medical center is a shift to preemptive identification of
+        symptoms, so users could be notified of when they should get tested.
+</p>
+
+<br>
+
+<h2><ins>Discussion</ins></h2>
+<p>Our main takeaways were the importance of feature selection, labeling of ground truth,
+   and the challenge of anomaly detection during a lockdown.
+   We decided on our features early on in preprocessing because we felt like the four features
+   we chose would represent the mobility patterns of the different classes well. Once our data
+    was preprocessed we compared the averages of the feature values for the different classes
+    and saw small differences but we believed to be distinctive differences. After training our
+     classifiers and evaluating the performance of them we found that the features we selected
+     did not allow the classifiers to perform much better than guessing one of the three classes
+      randomly. Going back and testing more feature options could be a possible option to obtain
+      a better classifier performance.</p>
+<br>
+<p>We also learned about the importance and challenge of labeling the ground truth. We didn’t
+  have an easy way to label when users were sick, so we had to create our own ground truth by
+  basing it off when users visited a medical center. This required locating medical centers in
+  Austin and ignoring users traveling faster than a specific velocity to ensure they were walking
+   into the medical center. We then labeled users sick after they visited a medical center and
+   almost sick for seven days before.</p>
+<br>
+<p>Lastly, the challenge of anomaly detection based on mobility tracking during a lockdown affected
+   the ability to extract features. Since our dataset was GPS data from the mandatory lockdown period
+    in Austin, the features did not have as much disparity since users overall had far less movement
+    than normal. By filtering for people that maintained their commuting pattern, we were able to get
+    our classifiers to perform 19%  better than guessing the [‘sick’, ‘almost sick’, ‘healthy’] labels.</p>
+
+<br>
+
+<h2><ins>Future Work</ins></h2>
+<p>Future work to improve the prediction accuracy of our classifiers would be better approximating ground
+   truth and addressing privacy concerns.
+   Since we only had GPS data for users and no active learning to identify more specifically when users start
+ experiencing systems, we had to label the ground truth ourselves. The only logical way to do this was to
+ identify when users visit a testing center and consider them sick after the visit. This could be problematic
+  since visiting a testing center does not mean that the user has contracted COVID-19 let alone is visiting the
+   medical center because they are sick. To better approximate ground truth we could also employ some sort of
+   active learning such as asking users if they are visiting a medical center because they have symptoms or for
+    other reasons. This would allow us to approximate ground truth better and as a result increase our classifier
+     accuracy. Furthermore, we could create a multimodal approach where a phone app could listen to signs of a
+     cough, sniffle, or sneeze to better label the ‘almost sick’ and ‘sick’ durations.</p>
+<br>
+<p>Privacy concerns were another issue that we didn’t focus on. Though our dataset has anonymized identifiers
+  for each device, we still have access to all of the locations and times a device visited. To address these
+  concerns, we think that we could employ and opt in policy, so we only track users that explicitly choose to
+  be tracked. Another direction would be to move towards federated learning. Instead of collecting the raw location
+   data to a central server, we would create a generalized model that distributes to the opted-in devices.
+   Those devices would calculate their own mobility features and train on their new data to then later update
+    the global model. This way, the central server never sees the raw location data but rather just the aggregation
+     of all of the devices that opted in.</p>
+
+<br>
+
+<h2><ins>Conclusion</ins></h2>
+<p>While our models were not able to perform as well as we hoped, we were still able to build a
+  full processing pipeline that handled practical GPS data on a large scale and fed into our different
+   classifiers. Because we relied on raw GPS data, we had to overcome challenges to approximate ground
+   truth and preprocess our data to be able to easily extract features. Though ground truths are considered
+    a necessity for current state of the art supervised learning, our project leaves us with this question:
+     could we find a way to adequately approximate ground truths themselves for the sake of COVID-19 risk
+     assessment? </p>
+
+<br>
+<br>
+<br>
+<br>
+<h3>References:</h3>
+
+
+
+<p>[1] Kuchler, T., Russel, D., Stroebel, J., “The geographic spread of COVID-19 correlates with the structure
+  of social networks as measured by Facebook”, Preprint August 2020, <a href="http://pages.stern.nyu.edu/~jstroebe/PDF/SCI_and_COVID.pdf">http://pages.stern.nyu.edu/~jstroebe/PDF/SCI_and_COVID.pdf</a></p>
+
+
+<p>[2] Wang, D., Pedreschi, D., Song, C., Giannotti, F., Barabasi, A., “Human Mobility, Social ties, and Link Prediction”
+  , KDD’11 ( 2011). <a href="https://barabasi.com/f/347.pdf">https://barabasi.com/f/347.pdf</a></p>
+
+
+<p>[3] Chang, S., Pierson, E., Koh, P.W., Gerardin, J., et al., “Mobility network modeling explains higher SARS-CoV-2
+   infection rates among disadvantaged groups and informs reopening strategies”. Preprint: August 2020,
+    medRxiv 2020.06.15.20131979; <a href="https://doi.org/10.1101/2020.06.15.20131979">https://doi.org/10.1101/2020.06.15.20131979</a></p>
+
+
+<p>[4] Barlacchi, G., Perentis, C., Mehrotra, A., Musolesi, M., Lepri, B., “Are you getting sick? Predicting influenza-like
+   symptoms using human mobility behaviors”, EPJ Data Science (2017)  <a href="https://doi.org/10.1140/epjds/s13688-017-0124-6">https://doi.org/10.1140/epjds/s13688-017-0124-6</a></p>
+
+
+<p>[5] Barbosa-Filho, H., Barthelemy, M., Ghoshal, G., et al., “Human Mobility: Models and Applications” (2017) Physics Reports. </p>
+
+<p>[6] Moss, R., Naghizade, E., Tomko, M., Geard, N., “What can urban mobility data reveal about the
+  spatial distribution of infection in a single city?” BMC Public Health (2019). <a href="https://doi.org/10.1186/s12889-019-6968-x">https://doi.org/10.1186/s12889-019-6968-x</a></p>
+
+
+<p>[7]  Changruenngam, S., Bicoutt, D., Modchang, C., “How the individual human mobility spatio-temporally shapes
+  the disease transmission dynamics” Nature Scientific Reports (2020) <a href="https://doi.org/10.1038/s41598-020-68230-9">https://doi.org/10.1038/s41598-020-68230-9</a></p>
+
+
+<p>[8]X-Mode: USA COVID-19 Geolocation Data (Researchers Only)  <a href="https://aws.amazon.com/marketplace/pp/prodview-d3pbd43wvtd6u?ref_=srh_res_product_title">https://aws.amazon.com/marketplace/pp/prodview-d3pbd43wvtd6u?ref_=srh_res_product_title</a></p>
+
+
+<p>[9] Scikit Mobility Individual Measures <a href="https://scikit-mobility.github.io/scikit-mobility/reference/individual_measures.html#skmob.measures.individual.radius_of_gyration">https://scikit-mobility.github.io/scikit-mobility/reference/individual_measures.html#skmob.measures.individual.radius_of_gyration</a></p>
+
+
+</body>
+</html>
